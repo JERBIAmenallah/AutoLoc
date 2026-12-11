@@ -6,6 +6,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import java.math.BigDecimal;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -13,6 +14,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import tn.esprit.autoloc.service.IAgenceService;
 import tn.esprit.autoloc.web.dto.AgenceDTO;
+import tn.esprit.autoloc.web.dto.ChiffreAffairesAgenceDTO;
 
 @RestController
 @RequestMapping("/agences")
@@ -78,5 +80,21 @@ public class AgenceController {
             @PathVariable Long id) {
         agenceService.deleteById(id);
         return ResponseEntity.noContent().build();
+    }
+
+    @Operation(summary = "Agences ayant un contrat au-dessus d'un montant", description = "Requête Keyword retournant les agences possédant au moins un contrat dont le montant total dépasse le seuil")
+    @ApiResponse(responseCode = "200", description = "Liste des agences récupérée")
+    @GetMapping("/contrat-montant-superieur")
+    public ResponseEntity<List<AgenceDTO>> findByContratMontantTotalGreaterThan(
+            @Parameter(description = "Montant minimal du contrat", required = true)
+            @RequestParam BigDecimal montant) {
+        return ResponseEntity.ok(agenceService.findByContratMontantTotalGreaterThan(montant));
+    }
+
+    @Operation(summary = "Chiffre d'affaires par agence", description = "Requête JPQL calculant la somme des montants des contrats regroupée par agence")
+    @ApiResponse(responseCode = "200", description = "Chiffre d'affaires calculé avec succès")
+    @GetMapping("/chiffre-affaires")
+    public ResponseEntity<List<ChiffreAffairesAgenceDTO>> calculerChiffreAffairesParAgence() {
+        return ResponseEntity.ok(agenceService.calculerChiffreAffairesParAgence());
     }
 }

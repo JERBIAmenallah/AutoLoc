@@ -6,8 +6,10 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import java.time.LocalDate;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -110,5 +112,24 @@ public class ReservationController {
     public ResponseEntity<ReservationResponseDTO> creerReservationEtContratAssocie(
             @Valid @RequestBody ReservationWithContratRequestDTO requestDTO) {
         return new ResponseEntity<>(reservationService.creerReservationEtContratAssocie(requestDTO), HttpStatus.CREATED);
+    }
+
+    @Operation(summary = "Rechercher les réservations d'un client pour un véhicule sur une période", description = "Requête Keyword filtrant par client, véhicule et dateFin entre deux dates, triée par dateFin décroissante")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Liste des réservations récupérée"),
+            @ApiResponse(responseCode = "400", description = "Période invalide")
+    })
+    @GetMapping("/recherche")
+    public ResponseEntity<List<ReservationResponseDTO>> findByClientAndVehiculeAndDateFinBetween(
+            @Parameter(description = "Identifiant du client", required = true)
+            @RequestParam Long idClient,
+            @Parameter(description = "Identifiant du véhicule", required = true)
+            @RequestParam Long idVehicule,
+            @Parameter(description = "Date de début de la plage (YYYY-MM-DD)", required = true)
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dateDebut,
+            @Parameter(description = "Date de fin de la plage (YYYY-MM-DD)", required = true)
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dateFin) {
+        return ResponseEntity.ok(
+                reservationService.findByClientAndVehiculeAndDateFinBetween(idClient, idVehicule, dateDebut, dateFin));
     }
 }

@@ -12,4 +12,7 @@ public interface IReservationRepository extends JpaRepository<Reservation, Long>
     List<Reservation> findByDateFinBeforeAndStatutNotIn(LocalDate date, List<StatutReservation> statutsExclus);
 
     List<Reservation> findByDateFinAndStatutNot(LocalDate dateFin, StatutReservation statut);
+
+    List<Reservation> findByClientIdClientAndVehiculeIdVehiculeAndDateFinBetweenOrderByDateFinDesc(
+            Long idClient, Long idVehicule, LocalDate dateDebut, LocalDate dateFin);
 }

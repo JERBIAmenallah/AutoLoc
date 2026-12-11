@@ -98,4 +98,27 @@ public class ContratController {
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dateFin) {
         return ResponseEntity.ok(contratService.affecterContratAReservation(dateSignature, dateDebut, dateFin));
     }
+
+    @Operation(summary = "Lister les contrats d'un client par nom et prénom", description = "Requête Keyword retournant tous les contrats associés à un client donné")
+    @ApiResponse(responseCode = "200", description = "Liste des contrats récupérée avec succès")
+    @GetMapping("/client")
+    public ResponseEntity<List<ContratDTO>> findByClientNomAndPrenom(
+            @Parameter(description = "Nom du client", required = true)
+            @RequestParam String nom,
+            @Parameter(description = "Prénom du client", required = true)
+            @RequestParam String prenom) {
+        return ResponseEntity.ok(contratService.findByClientNomAndPrenom(nom, prenom));
+    }
+
+    @Operation(summary = "Lister les contrats arrivant à échéance sous N heures", description = "Requête JPQL retournant les contrats valides dont la réservation arrive à échéance sous N heures")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Liste des contrats proches d'échéance récupérée"),
+            @ApiResponse(responseCode = "400", description = "Nombre d'heures invalide")
+    })
+    @GetMapping("/echeance")
+    public ResponseEntity<List<ContratDTO>> findContratsEcheanceSousNHeures(
+            @Parameter(description = "Délai en heures (ex: 48)", required = true)
+            @RequestParam int heures) {
+        return ResponseEntity.ok(contratService.findContratsEcheanceSousNHeures(heures));
+    }
 }

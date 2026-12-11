@@ -8,6 +8,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tn.esprit.autoloc.domain.Contrat;
 import tn.esprit.autoloc.domain.Reservation;
+import tn.esprit.autoloc.domain.StatutReservation;
 import tn.esprit.autoloc.exception.ResourceNotFoundException;
 import tn.esprit.autoloc.repository.IContratRepository;
 import tn.esprit.autoloc.repository.IReservationRepository;
@@ -119,5 +120,35 @@ public class ContratServiceImpl implements IContratService {
         reservation.setContrat(contrat);
         Contrat saved = contratRepository.save(contrat);
         return contratMapper.toDto(saved);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<ContratDTO> findByClientNomAndPrenom(String nom, String prenom) {
+        if (nom == null || nom.isBlank() || prenom == null || prenom.isBlank()) {
+            throw new IllegalArgumentException("Le nom et le prénom du client sont obligatoires");
+        }
+        return contratRepository
+                .findByReservationClientNomIgnoreCaseAndReservationClientPrenomIgnoreCase(nom.trim(), prenom.trim())
+                .stream()
+                .map(contratMapper::toDto)
+                .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<ContratDTO> findContratsEcheanceSousNHeures(int nbHeures) {
+        if (nbHeures <= 0) {
+            throw new IllegalArgumentException("Le nombre d'heures doit être strictement positif");
+        }
+        LocalDate maintenant = LocalDate.now();
+        long nbJours = (long) Math.ceil(nbHeures / 24.0);
+        LocalDate dateLimite = maintenant.plusDays(nbJours);
+        List<StatutReservation> statutsExclus = List.of(StatutReservation.TERMINEE, StatutReservation.ANNULEE);
+
+        return contratRepository.findContratsEcheanceSousNHeures(maintenant, dateLimite, statutsExclus)
+                .stream()
+                .map(contratMapper::toDto)
+                .toList();
     }
 }

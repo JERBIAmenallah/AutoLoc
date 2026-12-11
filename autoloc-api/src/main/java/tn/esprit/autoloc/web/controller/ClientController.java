@@ -13,6 +13,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import tn.esprit.autoloc.service.IClientService;
 import tn.esprit.autoloc.web.dto.ClientDTO;
+import tn.esprit.autoloc.web.dto.TopClientDTO;
 
 @RestController
 @RequestMapping("/clients")
@@ -78,5 +79,12 @@ public class ClientController {
             @PathVariable Long id) {
         clientService.deleteById(id);
         return ResponseEntity.noContent().build();
+    }
+
+    @Operation(summary = "Top 5 des clients par nombre de réservations", description = "Requête JPQL retournant les 5 clients ayant effectué le plus de réservations")
+    @ApiResponse(responseCode = "200", description = "Classement des clients récupéré")
+    @GetMapping("/top5")
+    public ResponseEntity<List<TopClientDTO>> findTop5Clients() {
+        return ResponseEntity.ok(clientService.findTop5Clients());
     }
 }

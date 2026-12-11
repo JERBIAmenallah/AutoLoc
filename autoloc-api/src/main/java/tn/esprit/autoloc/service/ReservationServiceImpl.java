@@ -166,6 +166,19 @@ public class ReservationServiceImpl implements IReservationService {
         return reservationMapper.toResponseDto(savedReservation);
     }
 
+    @Override
+    @Transactional(readOnly = true)
+    public List<ReservationResponseDTO> findByClientAndVehiculeAndDateFinBetween(
+            Long idClient, Long idVehicule, LocalDate dateDebut, LocalDate dateFin) {
+        validerDates(dateDebut, dateFin);
+        return reservationRepository
+                .findByClientIdClientAndVehiculeIdVehiculeAndDateFinBetweenOrderByDateFinDesc(
+                        idClient, idVehicule, dateDebut, dateFin)
+                .stream()
+                .map(reservationMapper::toResponseDto)
+                .toList();
+    }
+
     private void validerDates(LocalDate dateDebut, LocalDate dateFin) {
         if (dateDebut == null || dateFin == null) {
             throw new IllegalArgumentException("Les dates de réservation sont obligatoires");

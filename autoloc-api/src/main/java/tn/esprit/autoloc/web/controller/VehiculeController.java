@@ -6,11 +6,14 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import java.time.LocalDate;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import tn.esprit.autoloc.domain.CategorieVehicule;
 import tn.esprit.autoloc.service.IVehiculeService;
 import tn.esprit.autoloc.web.dto.VehiculeDTO;
 
@@ -107,5 +110,23 @@ public class VehiculeController {
             @Parameter(description = "Immatriculation du véhicule", required = true)
             @RequestParam String immatriculation) {
         return ResponseEntity.ok(vehiculeService.affecterMaintenanceAvehicule(description, immatriculation));
+    }
+
+    @Operation(summary = "Lister les véhicules disponibles par ville, catégorie et période", description = "Requête JPQL excluant les véhicules ayant une réservation chevauchante sur la période demandée")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Liste des véhicules disponibles récupérée"),
+            @ApiResponse(responseCode = "400", description = "Paramètres ou période invalides")
+    })
+    @GetMapping("/disponibles")
+    public ResponseEntity<List<VehiculeDTO>> findVehiculesDisponibles(
+            @Parameter(description = "Ville de l'agence", required = true)
+            @RequestParam String ville,
+            @Parameter(description = "Catégorie du véhicule", required = true)
+            @RequestParam CategorieVehicule categorie,
+            @Parameter(description = "Date de début (YYYY-MM-DD)", required = true)
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dateDebut,
+            @Parameter(description = "Date de fin (YYYY-MM-DD)", required = true)
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dateFin) {
+        return ResponseEntity.ok(vehiculeService.findVehiculesDisponibles(ville, categorie, dateDebut, dateFin));
     }
 }

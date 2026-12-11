@@ -11,6 +11,8 @@ import tn.esprit.autoloc.domain.StatutReservation;
 public interface IContratRepository extends JpaRepository<Contrat, Long> {
     List<Contrat> findByDateSignature(LocalDate dateSignature);
 
+    List<Contrat> findByReservationClientNomIgnoreCaseAndReservationClientPrenomIgnoreCase(String nom, String prenom);
+
     @Query("SELECT c FROM Contrat c JOIN FETCH c.reservation r "
             + "WHERE c.valide = true "
             + "AND r.dateFin BETWEEN :maintenant AND :dans48h "
@@ -18,5 +20,14 @@ public interface IContratRepository extends JpaRepository<Contrat, Long> {
     List<Contrat> findContratsProchesEcheance(
             @Param("maintenant") LocalDate maintenant,
             @Param("dans48h") LocalDate dans48h,
+            @Param("statutsExclus") List<StatutReservation> statutsExclus);
+
+    @Query("SELECT c FROM Contrat c JOIN FETCH c.reservation r "
+            + "WHERE c.valide = true "
+            + "AND r.dateFin BETWEEN :maintenant AND :dateLimite "
+            + "AND r.statut NOT IN (:statutsExclus)")
+    List<Contrat> findContratsEcheanceSousNHeures(
+            @Param("maintenant") LocalDate maintenant,
+            @Param("dateLimite") LocalDate dateLimite,
             @Param("statutsExclus") List<StatutReservation> statutsExclus);
 }
