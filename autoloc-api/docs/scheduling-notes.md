@@ -1,64 +1,27 @@
-# Note de Synthèse — Atelier 8 : Tâches Planifiées (Spring Scheduling)
+# Atelier 8 - Taches Planifiees (Spring Scheduling)
 
-**Projet :** AutoLoc (`autoloc-api`)  
-**Module :** UP Architecture des Systèmes d'Information (ASI)  
-**Étudiant :** JERBI Amenallah (Groupe 1 - 4CC14)  
+Projet : AutoLoc (`autoloc-api`)  
+Etudiant : Amenallah Jerbi (4CC14 - Groupe 1)
 
----
+## 1. Activation
 
-## 1. Activation de la Planification
+Ajout de `@EnableScheduling` sur `AutolocApiApplication` pour activer l'execution des methodes `@Scheduled`.
 
-L'annotation `@EnableScheduling` a été ajoutée sur la classe principale `AutolocApiApplication` (`tn.esprit.autoloc.AutolocApiApplication`) afin d'activer la détection et l'exécution automatique des méthodes annotées avec `@Scheduled` dans le contexte Spring Boot.
+## 2. Services planifies
 
----
+1. **ContratSchedulerService (`identifierContratsProchesEcheance`)**
+   - Cron : `0 0 7 ? * MON-FRI` (du lundi au vendredi a 7h00).
+   - Recupere les contrats valides dont la date de fin de reservation est entre aujourd'hui et J+2 (`48h`) via `IContratRepository.findContratsProchesEcheance(...)` et les affiche dans les logs.
 
-## 2. Services Planifiés Implémentés
+2. **VehiculeSchedulerService (`libererVehiculesFinLocation`)**
+   - Cron : `0 0 1 * * ?` (chaque jour a 1h00 du matin).
+   - Recupere les reservations terminees (`dateFin < aujourd'hui`, hors `TERMINEE` et `ANNULEE`), passe le statut de la reservation a `TERMINEE` et remet le vehicule associe a `DISPONIBLE`.
 
-| Service | Méthode | Expression Cron | Fréquence | Rôle métier |
-| :--- | :--- | :--- | :--- | :--- |
-| `ContratSchedulerService` | `identifierContratsProchesEcheance()` | `0 0 7 ? * MON-FRI` | Lundi au vendredi à 07h00 | Identifie et journalise les contrats valides dont la réservation expire dans les 48 heures (`aujourd'hui` à `J+2`). |
-| `VehiculeSchedulerService` | `libererVehiculesFinLocation()` | `0 0 1 * * ?` | Tous les jours à 01h00 | Clôture les réservations échues (`TERMINEE`) et remet automatiquement leurs véhicules à `DISPONIBLE`. |
+3. **Exercices de seance**
+   - `VehiculeSchedulerService.afficherVehicules()` (`0 0 9 ? * MON`) : affiche l'immatriculation et la marque des vehicules crees durant l'annee courante (`dateCreation` avec `@CreationTimestamp`).
+   - `ReservationSchedulerService.verifierReservations()` (`0 0 9 * * ?`) : passe a `TERMINEE` les reservations dont `dateFin` est aujourd'hui.
 
-### Détail des requêtes et traitements
+## 3. Tests
 
-1. **Suivi des contrats arrivant à échéance (`ContratSchedulerService`)**
-   - Requête JPQL ajoutée dans `IContratRepository` : `findContratsProchesEcheance(LocalDate maintenant, LocalDate dans48h, List<StatutReservation> statutsExclus)`.
-   - Utilise `JOIN FETCH c.reservation r` pour éviter tout problème de chargement paresseux (`LazyInitializationException`), en filtrant sur `c.valide = true`, `r.dateFin BETWEEN :maintenant AND :dans48h` et `r.statut NOT IN (TERMINEE, ANNULEE)`.
-   - Exécutée en `@Transactional(readOnly = true)` avec journalisation SLF4J (`idContrat`, `idReservation`, `dateFin`, `montantTotal`).
-
-2. **Libération automatique des véhicules (`VehiculeSchedulerService`)**
-   - Requête dérivée Spring Data JPA ajoutée dans `IReservationRepository` : `findByDateFinBeforeAndStatutNotIn(LocalDate date, List<StatutReservation> statutsExclus)`.
-   - Exécutée en `@Transactional` : pour chaque réservation dont `dateFin < LocalDate.now()` (hors `TERMINEE` et `ANNULEE`), passe `reservation.statut` à `StatutReservation.TERMINEE`, remet `vehicule.statut` à `StatutVehicule.DISPONIBLE` si un véhicule est associé, enregistre les deux entités et journalise l'opération via SLF4J.
-
----
-
-## 3. Rappel sur le Format Cron Spring (6 champs)
-
-Format utilisé par Spring `@Scheduled` : `seconde minute heure jourDuMois mois jourDeLaSemaine`
-
-- `0 0 7 ? * MON-FRI` : à `07:00:00`, sans contrainte sur le jour du mois (`?`), tous les mois (`*`), du lundi au vendredi (`MON-FRI`).
-- `0 0 1 * * ?` : à `01:00:00`, tous les jours du mois (`*`), tous les mois (`*`), quel que soit le jour de la semaine (`?`).
-
----
-
-## 4. Vérification par Tests Unitaires
-
-Les tests ont été ajoutés dans `src/test/java/tn/esprit/autoloc/service/SchedulerServicesTest.java` (JUnit 5 + Mockito) et exécutés avec les suites existantes :
-
-```powershell
-.\mvnw.cmd test "-Dtest=SchedulerServicesTest,AffectationServicesTest,DecoratorPatternTest"
-```
-
-### Couverture de `SchedulerServicesTest` (8 tests)
-- Présence de `@EnableScheduling` sur `AutolocApiApplication`.
-- Vérification par réflexion et `CronExpression.isValidExpression(...)` des expressions `"0 0 7 ? * MON-FRI"` et `"0 0 1 * * ?"`.
-- `ContratSchedulerService` : détection des contrats dans la fenêtre `[LocalDate.now(), LocalDate.now().plusDays(2)]` et gestion du cas sans résultat.
-- `VehiculeSchedulerService` : passage à `DISPONIBLE` + `TERMINEE` avec sauvegarde des deux repositories, gestion d'une réservation sans véhicule associé, et gestion d'une liste vide.
-
-### Résultats Maven Surefire
-- `DecoratorPatternTest` : **4 tests**, 0 échec, 0 erreur, 0 ignoré
-- `AffectationServicesTest` : **6 tests**, 0 échec, 0 erreur, 0 ignoré
-- `SchedulerServicesTest` : **8 tests**, 0 échec, 0 erreur, 0 ignoré
-- **Total : 18 tests exécutés, 0 échec, 0 erreur, 0 ignoré (`BUILD SUCCESS`)**
-
-Les captures de preuve (code source des schedulers et exécution Maven + logs SLF4J) sont archivées dans `docs/captures_atelier8/`.
+- Tests unitaires dans `SchedulerServicesTest` (12 tests) passes avec Maven (`mvnw test`).
+- Captures dans `docs/captures_atelier8/`.
